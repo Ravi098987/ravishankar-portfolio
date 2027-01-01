@@ -2,21 +2,36 @@ const d = portfolio;
 const page = document.body.dataset.page;
 const pages = {index:"Home",projects:"Projects",experience:"Experience",profile:"Profile"};
 const href = key => key + ".html";
+function projectURL(value){
+ try {
+  const url = new URL(value);
+  if(url.protocol === "https:" && !url.username && !url.password) return url.href;
+ } catch { /* Blank or invalid fields stay disabled. */ }
+ return "";
+}
+const hint = '<p class="link-hint">Add missing URLs in <code>content.js</code> to enable these buttons.</p>';
 function links(project){
  const row = document.createElement("div");
  row.className = "project-links";
- for(const [label,value] of [["GitHub",project.githubUrl],["Live demo",project.liveDemoUrl]]){
-  if(!value) continue;
-  let url;
-  try { url = new URL(value); } catch { continue; }
-  if(url.protocol !== "https:" || url.username || url.password) continue;
-  const a = document.createElement("a");
-  a.href = url.href;
-  a.textContent = label + " →";
-  a.setAttribute("aria-label",project.name+" "+label);
-  row.append(a);
+ for(const [label,value] of [["GitHub",project.githubUrl],["Live Demo",project.liveDemoUrl]]){
+  const url = projectURL(value);
+  const control = document.createElement(url ? "a" : "button");
+  control.textContent = label;
+  control.setAttribute("aria-label",label+" for "+project.name);
+  if(url){
+   control.href = url;
+   control.target = "_blank";
+   control.rel = "noopener noreferrer";
+  }else{
+   control.disabled = true;
+   control.title = "Unavailable until a URL is added in content.js";
+  }
+  row.append(control);
  }
  return row.outerHTML;
+}
+function missing(project){
+ return !projectURL(project.githubUrl) || !projectURL(project.liveDemoUrl);
 }
 const tags = items => items.map(text=>`<span>${text}</span>`).join("");
 const paths = [
@@ -26,13 +41,14 @@ const paths = [
 ];
 const icon = path=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 const cards = `<div id="cards">${d.projects.map((project,i)=>`
-<button class="card" aria-haspopup="dialog">
+<div class="card"><button class="details" aria-haspopup="dialog">
   <span class="symbol">${icon(paths[i%3])}</span>
   <strong>${project.name}</strong>
   <span class="summary">${project.summary}</span>
   <span class="tags">${tags(project.stack.split(" · "))}</span>
   <span class="action">View details →</span>
-</button>`).join("")}</div>
+</button>${links(project)}</div>`).join("")}</div>
+${d.projects.some(missing) ? hint : ""}
 <dialog aria-labelledby="title">
 <form method="dialog"><button aria-label="Close">×</button></form>
 <small id="type"></small><h2 id="title"></h2><p id="detail"></p>
@@ -86,12 +102,12 @@ document.body.innerHTML=`
 const dialog=document.querySelector("dialog");
 if(dialog){
  const get=id=>document.getElementById(id);
- document.querySelectorAll(".card").forEach((card,i)=>{
+ document.querySelectorAll(".details").forEach((card,i)=>{
   card.onclick=()=>{
    const project=d.projects[i];
    for(const field of ["type","detail"]) get(field).textContent=project[field];
    get("title").textContent=project.name;
-   get("visit").innerHTML=links(project);
+   get("visit").innerHTML=links(project)+(missing(project)?hint:"");
    dialog.showModal();
    window.dispatchEvent(new Event("projectopen"));
   };

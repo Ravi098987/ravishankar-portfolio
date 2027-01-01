@@ -57,7 +57,15 @@ svg{display:block;width:25px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 strong{font-size:clamp(21px,2vw,27px);letter-spacing:-.04em;line-height:1.15}
 .tags{gap:7px;flex-wrap:wrap}
 .tags span{font:13px/1.5 monospace;background:#e8eef8;padding:4px 8px;border-radius:6px;color:#283e64}
-.card .tags{margin-top:auto}
+.card .tags{margin-top:auto;align-content:flex-start}
+.card{min-width:0;container-type:inline-size}
+.card strong,.summary{width:100%;text-wrap:pretty}
+@media(min-width:901px){
+ .card .tags{min-height:62px}
+}
+@container(min-width:350px){
+ .card .tags{min-height:0}
+}
 .action,#visit{color:var(--blue);font-weight:600}
 article{display:grid;grid-template-columns:32% 1fr;border-top:1px solid var(--line);padding:24px 0;gap:16px}
 article p{margin-top:8px}
@@ -65,9 +73,9 @@ article p{margin-top:8px}
 ul{padding-left:20px}li{margin-bottom:8px}
 footer{border-top:1px solid var(--line);padding:30px 0;flex-wrap:wrap}
 footer a{color:#193fa9}
-dialog{width:min(92%,530px);color:var(--ink);background:white;border:none;border-radius:18px;padding:30px}
-dialog h2{margin:25px 0 12px}
-dialog button{float:right;font-size:28px;width:42px;background:#e8eef8;border-radius:50%}
+dialog{width:min(92%,530px);color:var(--ink);background:white;border:none;border-radius:18px;padding:clamp(16px,5vw,30px)}
+dialog h2{clear:both;margin:25px 0 12px;overflow-wrap:anywhere}
+dialog form button{float:right;font-size:28px;width:42px;background:#e8eef8;border-radius:50%}
 dialog::backdrop{background:#0a153e99}
 @media(max-width:900px){
  header{flex-wrap:wrap;gap:10px;padding-bottom:0}
@@ -105,7 +113,7 @@ dialog::backdrop{background:#0a153e99}
 html,body,header,main,footer,figcaption,.hero,.about{background-color:var(--surface)!important;color:var(--ink)!important}
 body{min-height:100vh}
 .card,dialog,.secondary,#pause{background-color:var(--panel);color:var(--ink)}
-.tags span,dialog button{background-color:var(--chip);color:var(--chip-text)}
+.tags span,dialog form button{background-color:var(--chip);color:var(--chip-text)}
 small,footer a,.action,#visit{color:var(--link)}
 .primary,.contact{background:#204bc8;color:#fff}
 .secondary,#pause{border-color:var(--edge)}
@@ -130,8 +138,6 @@ main:focus{outline:0}
 .job:nth-child(3) .symbol{background:#efe6ff;color:#613ca8}
 .awards{display:grid;grid-template-columns:1fr 1fr;padding:0;gap:12px}
 .awards li{list-style:none;border-left:3px solid var(--link);padding:16px;background:var(--panel);margin:0}
-.project-links:not(:empty){display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;color:var(--link);font-weight:bold}
-.project-links a:hover{text-decoration:underline}
 @media(max-width:850px){
  .job{grid-template-columns:1fr}
  .period{padding:0 0 8px 22px}
@@ -142,6 +148,21 @@ main:focus{outline:0}
  .job .symbol{padding:7px}
  .awards{grid-template-columns:1fr}
 }
+.details{display:flex;flex:1;flex-direction:column;align-items:start;text-align:left;gap:14px;width:100%}
+.project-links{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;width:100%;max-width:400px;margin-top:16px;
+}
+.card .project-links{max-width:none;margin:0;padding-top:14px;border-top:1px solid var(--line)}
+.project-links :is(button,a){
+ display:flex;align-items:center;justify-content:center;
+ width:100%;min-height:44px;white-space:nowrap;padding:10px 5px;
+ border:1px solid var(--edge);border-radius:8px;font:bold 14px/1.5 Arial,sans-serif;text-align:center}
+.project-links a{background:#204bc8;color:white;border-color:#204bc8}
+.project-links a:hover{background:#122f88}
+.project-links button:disabled{cursor:not-allowed;color:var(--muted);background:var(--chip);border-style:dashed;opacity:1}
+.link-hint{font-size:14px;margin:14px 0;color:var(--muted)}
+.link-hint code{color:var(--ink);font-weight:bold}
 </style></head>
 <body data-page="profile">
 <noscript>Enable JavaScript to view this portfolio.</noscript>
@@ -167,7 +188,7 @@ const portfolio = {
     LinkedIn:"https://linkedin.com/in/ravi101",
     LeetCode:"https://leetcode.com/u/ravisingh123456/"
   },
-  // EDIT PROJECT LINKS HERE. Paste full HTTPS URLs between quotes. Empty values are hidden.
+  // EDIT PROJECT LINKS HERE. Paste full HTTPS URLs between quotes. Empty values disable the corresponding buttons.
   projects: [
     {name:"Job Portal",summary:"Improved query speed by 35% with PostgreSQL and Prisma tuning.",type:"Recruiting platform",stack:"Next.js · Kafka · PostgreSQL",
      githubUrl: "",
@@ -198,21 +219,36 @@ const d = portfolio;
 const page = document.body.dataset.page;
 const pages = {index:"Home",projects:"Projects",experience:"Experience",profile:"Profile"};
 const href = key => key + ".html";
+function projectURL(value){
+ try {
+  const url = new URL(value);
+  if(url.protocol === "https:" && !url.username && !url.password) return url.href;
+ } catch { /* Blank or invalid fields stay disabled. */ }
+ return "";
+}
+const hint = '<p class="link-hint">Add missing URLs in <code>content.js</code> to enable these buttons.</p>';
 function links(project){
  const row = document.createElement("div");
  row.className = "project-links";
- for(const [label,value] of [["GitHub",project.githubUrl],["Live demo",project.liveDemoUrl]]){
-  if(!value) continue;
-  let url;
-  try { url = new URL(value); } catch { continue; }
-  if(url.protocol !== "https:" || url.username || url.password) continue;
-  const a = document.createElement("a");
-  a.href = url.href;
-  a.textContent = label + " →";
-  a.setAttribute("aria-label",project.name+" "+label);
-  row.append(a);
+ for(const [label,value] of [["GitHub",project.githubUrl],["Live Demo",project.liveDemoUrl]]){
+  const url = projectURL(value);
+  const control = document.createElement(url ? "a" : "button");
+  control.textContent = label;
+  control.setAttribute("aria-label",label+" for "+project.name);
+  if(url){
+   control.href = url;
+   control.target = "_blank";
+   control.rel = "noopener noreferrer";
+  }else{
+   control.disabled = true;
+   control.title = "Unavailable until a URL is added in content.js";
+  }
+  row.append(control);
  }
  return row.outerHTML;
+}
+function missing(project){
+ return !projectURL(project.githubUrl) || !projectURL(project.liveDemoUrl);
 }
 const tags = items => items.map(text=>`<span>${text}</span>`).join("");
 const paths = [
@@ -222,13 +258,14 @@ const paths = [
 ];
 const icon = path=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 const cards = `<div id="cards">${d.projects.map((project,i)=>`
-<button class="card" aria-haspopup="dialog">
+<div class="card"><button class="details" aria-haspopup="dialog">
   <span class="symbol">${icon(paths[i%3])}</span>
   <strong>${project.name}</strong>
   <span class="summary">${project.summary}</span>
   <span class="tags">${tags(project.stack.split(" · "))}</span>
   <span class="action">View details →</span>
-</button>`).join("")}</div>
+</button>${links(project)}</div>`).join("")}</div>
+${d.projects.some(missing) ? hint : ""}
 <dialog aria-labelledby="title">
 <form method="dialog"><button aria-label="Close">×</button></form>
 <small id="type"></small><h2 id="title"></h2><p id="detail"></p>
@@ -282,12 +319,12 @@ document.body.innerHTML=`
 const dialog=document.querySelector("dialog");
 if(dialog){
  const get=id=>document.getElementById(id);
- document.querySelectorAll(".card").forEach((card,i)=>{
+ document.querySelectorAll(".details").forEach((card,i)=>{
   card.onclick=()=>{
    const project=d.projects[i];
    for(const field of ["type","detail"]) get(field).textContent=project[field];
    get("title").textContent=project.name;
-   get("visit").innerHTML=links(project);
+   get("visit").innerHTML=links(project)+(missing(project)?hint:"");
    dialog.showModal();
    window.dispatchEvent(new Event("projectopen"));
   };

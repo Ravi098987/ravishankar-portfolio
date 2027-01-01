@@ -11,7 +11,7 @@ Extract the entire folder. Open index.html in a browser to use the built site of
     githubUrl: "",
     liveDemoUrl: "",
 
-Paste your project's real HTTPS repository address between the first pair of quotes and its live site between the second pair. Keep the commas. Leave either string empty to hide that link. The GitHub profile in the footer is independent.
+Paste your project's real HTTPS repository address between the first pair of quotes and its live site between the second pair. Keep the commas. Leave either string empty to keep that button disabled. Valid HTTPS links open in a new tab after rebuilding. The GitHub profile in the footer is independent.
 
 4. Save, run `npm run build`, then reopen or refresh index.html. Check Projects under Implementation notes and open a card to check its dialog. Repeat the build after every source change.
 

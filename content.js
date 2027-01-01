@@ -19,7 +19,7 @@ const portfolio = {
     LinkedIn:"https://linkedin.com/in/ravi101",
     LeetCode:"https://leetcode.com/u/ravisingh123456/"
   },
-  // EDIT PROJECT LINKS HERE. Paste full HTTPS URLs between quotes. Empty values are hidden.
+  // EDIT PROJECT LINKS HERE. Paste full HTTPS URLs between quotes. Empty values disable the corresponding buttons.
   projects: [
     {name:"Job Portal",summary:"Improved query speed by 35% with PostgreSQL and Prisma tuning.",type:"Recruiting platform",stack:"Next.js · Kafka · PostgreSQL",
      githubUrl: "",
